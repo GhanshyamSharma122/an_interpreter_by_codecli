@@ -1,0 +1,25 @@
+// Complete example showing input/output and for loops
+
+print("Welcome to the Simple Interpreter Example!");
+
+// Get user's name
+let name = input("Please enter your name: ");
+print("Hello, " + name + "! Nice to meet you.");
+
+// Counting example
+print("\\nLet's count together:");
+for (let i = 1; i <= 5; i = i + 1) {
+    print("Count: " + i);
+}
+
+print("\\nNow let's get your favorite number:");
+
+// Get user's favorite number
+let fav_num_str = input("Enter your favorite number: ");
+print("Your favorite number is: " + fav_num_str);
+
+// Simple math with the number (as string)
+let doubled = fav_num_str + fav_num_str;  // String concatenation
+print("Doubled as string: " + doubled);
+
+print("\\nThanks for using the Simple Interpreter!");

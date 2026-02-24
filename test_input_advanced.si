@@ -1,0 +1,23 @@
+// Advanced input/output test with number conversion
+
+print("Advanced Input/Output Test");
+
+// Get user information
+let name = input("Enter your name: ");
+let age_str = input("Enter your age: ");
+
+// Simple conversion (in a more advanced interpreter, you might have parseInt function)
+print("Hello, " + name + "!");
+print("You entered your age as: " + age_str);
+
+// Demonstrate that we can do string operations
+let greeting = "Welcome, " + name + "! You are " + age_str + " years old.";
+print(greeting);
+
+// For loop example with user input
+print("Let's count to a number you choose:");
+let count_to_str = input("Enter a number to count to: ");
+// Note: In this simple version, we can't easily convert strings to numbers
+// In a more advanced version, we'd have parseInt() or similar functions
+
+print("Test completed!");

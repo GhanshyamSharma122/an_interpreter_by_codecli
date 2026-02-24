@@ -1,0 +1,17 @@
+// Test input/output functionality
+
+print("Testing input/output features...");
+
+// Simple input without prompt
+print("Enter your name:");
+let name = input();
+print("Hello, " + name + "!");
+
+// Input with prompt
+let age = input("Enter your age: ");
+print("You are " + age + " years old.");
+
+// Convert string to number for calculations
+let age_num = 0; // Placeholder, we'll parse it later
+
+print("Test completed!");

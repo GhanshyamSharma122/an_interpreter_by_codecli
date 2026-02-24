@@ -1,0 +1,84 @@
+// Comprehensive Demo of Simple Interpreter Features
+
+print("=== Simple Interpreter Demo ===");
+
+// Variables and data types
+let greeting = "Hello, World!";
+let number = 42;
+let isDemo = true;
+
+print(greeting);
+print("The answer to life is: " + number);
+print("This is a demo: " + isDemo);
+
+// User interaction
+print("\\n--- User Interaction ---");
+let userName = input("What's your name? ");
+print("Nice to meet you, " + userName + "!");
+
+let userAge = input("How old are you? ");
+print("You are " + userAge + " years old.");
+
+// Arithmetic operations
+print("\\n--- Arithmetic Operations ---");
+let a = 10;
+let b = 5;
+print("a = " + a);
+print("b = " + b);
+print("a + b = " + (a + b));
+print("a - b = " + (a - b));
+print("a * b = " + (a * b));
+print("a / b = " + (a / b));
+
+// Comparison operations
+print("\\n--- Comparisons ---");
+print("a == b: " + (a == b));
+print("a != b: " + (a != b));
+print("a > b: " + (a > b));
+print("a < b: " + (a < b));
+
+// Control flow - If statements
+print("\\n--- If Statements ---");
+if (a > b) {
+    print("a is greater than b");
+} else {
+    print("a is not greater than b");
+}
+
+// Control flow - While loops
+print("\\n--- While Loop ---");
+let counter = 1;
+while (counter <= 3) {
+    print("While loop iteration: " + counter);
+    counter = counter + 1;
+}
+
+// Control flow - For loops
+print("\\n--- For Loop ---");
+for (let i = 1; i <= 3; i = i + 1) {
+    print("For loop iteration: " + i);
+}
+
+// Functions
+print("\\n--- Functions ---");
+fn greet(person) {
+    return "Hello, " + person + "!";
+}
+
+fn add(x, y) {
+    return x + y;
+}
+
+let greetingMessage = greet(userName);
+print(greetingMessage);
+
+let sum = add(5, 7);
+print("5 + 7 = " + sum);
+
+// Built-in functions
+print("\\n--- Built-in Functions ---");
+let currentTime = clock();
+print("Current time (seconds since epoch): " + currentTime);
+
+print("\\n=== Demo Completed ===");
+print("Thank you for trying the Simple Interpreter, " + userName + "!");

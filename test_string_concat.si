@@ -1,0 +1,49 @@
+// Test enhanced string concatenation features
+
+print("=== String Concatenation Tests ===");
+
+// Basic string concatenation
+let firstName = "John";
+let lastName = "Doe";
+let fullName = firstName + " " + lastName;
+print("Full name: " + fullName);
+
+// String + Number concatenation
+let age = 25;
+let message = "I am " + age + " years old";
+print(message);
+
+// Number + String concatenation
+let result = 42 + " is the answer";
+print(result);
+
+// String multiplication (repetition)
+let dash = "-";
+let separator = dash * 20;
+print("Separator: " + separator);
+
+let greeting = "Hello!" * 3;
+print("Enthusiastic greeting: " + greeting);
+
+// Boolean to string concatenation
+let isStudent = true;
+let studentStatus = "Student status: " + isStudent;
+print(studentStatus);
+
+let isEmployed = false;
+let employmentStatus = "Employed: " + isEmployed;
+print(employmentStatus);
+
+// Nil concatenation
+let empty = nil;
+let nilMessage = "Value is: " + empty;
+print(nilMessage);
+
+// Complex concatenation example
+print("\\n--- Complex Example ---");
+let userName = input("Enter your name: ");
+let userAge = input("Enter your age: ");
+let userInfo = "User: " + userName + ", Age: " + userAge + " years old";
+print(userInfo);
+
+print("\\n=== All tests completed ===");

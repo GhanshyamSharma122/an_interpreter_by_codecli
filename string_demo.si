@@ -1,0 +1,78 @@
+// Comprehensive String Feature Demo
+
+print("=== Enhanced String Features Demo ===");
+
+// Basic string operations
+print("\\n--- Basic String Operations ---");
+let hello = "Hello";
+let world = "World";
+let greeting = hello + ", " + world + "!";
+print(greeting);
+
+// Mixed type concatenation
+print("\\n--- Mixed Type Concatenation ---");
+let name = "Alice";
+let age = 30;
+let score = 95.5;
+let isActive = true;
+let empty = nil;
+
+let userInfo = "Name: " + name + ", Age: " + age + ", Score: " + score;
+print(userInfo);
+
+let status = "Active user: " + isActive;
+print(status);
+
+let nilInfo = "Value: " + empty;
+print(nilInfo);
+
+// String repetition
+print("\\n--- String Repetition ---");
+let star = "*";
+let dash = "-";
+let dot = ".";
+
+let stars = star * 10;
+let dashes = dash * 5;
+let dots = dot * 3;
+
+print("Stars: " + stars);
+print("Dashes: " + dashes);
+print("Dots: " + dots);
+
+// Pattern creation
+let pattern = (star + dash) * 5;
+print("Pattern: " + pattern);
+
+// Practical examples
+print("\\n--- Practical Examples ---");
+
+// Progress indicator
+let progress = "[" + ("#" * 8) + (" " * 2) + "] 80%";
+print("Progress: " + progress);
+
+// Header generation
+let title = "WELCOME";
+let header = "=" * 20 + "\\n" + title + "\\n" + "=" * 20;
+print(header);
+
+// Report formatting
+let subject = "Mathematics";
+let grade = "A+";
+let reportLine = subject + ": " + grade;
+let separator = "-" * reportLine.length;  // Note: This would require a length property
+print(reportLine);
+// print(separator); // Commented out since we don't have .length yet
+
+// Interactive string demo
+print("\\n--- Interactive Demo ---");
+let userName = input("Enter your name: ");
+let userGreeting = "Hello, " + userName + "! Welcome to our string demo.";
+print(userGreeting);
+
+let favoriteNumber = input("Enter your favorite number: ");
+let numberMessage = "Your favorite number " + favoriteNumber + " multiplied by 2 is " + (favoriteNumber * 2);
+print(numberMessage);  // This will repeat the string, not math multiply
+
+print("\\n=== Demo Complete ===");
+print("Thank you for testing the enhanced string features!");
