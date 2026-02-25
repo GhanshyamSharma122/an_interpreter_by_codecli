@@ -4,19 +4,19 @@ use crate::object::{Object, FunctionObject, ClassObject};
 use crate::error::RuntimeError;
 use crate::lexer::TokenType;
 use std::io::{self, Write};
+use std::rc::Rc;
+use std::cell::RefCell;
 
 pub struct Interpreter {
-    pub environment: Environment,
+    pub environment: Rc<RefCell<Environment>>,
 }
 
 impl Interpreter {
     pub fn new() -> Self {
-        let mut interpreter = Interpreter {
-            environment: Environment::new(),
-        };
+        let env = Environment::new_rc();
         
         // Define built-in functions
-        interpreter.environment.define(
+        env.borrow_mut().define(
             "clock".to_string(), 
             Object::Function(FunctionObject {
                 name: "clock".to_string(),
@@ -26,7 +26,7 @@ impl Interpreter {
         );
         
         // Define input function
-        interpreter.environment.define(
+        env.borrow_mut().define(
             "input".to_string(),
             Object::Function(FunctionObject {
                 name: "input".to_string(),
@@ -35,8 +35,8 @@ impl Interpreter {
             })
         );
         
-        // Define print function (already exists but let's make it explicit)
-        interpreter.environment.define(
+        // Define print function
+        env.borrow_mut().define(
             "print".to_string(),
             Object::Function(FunctionObject {
                 name: "print".to_string(),
@@ -45,7 +45,9 @@ impl Interpreter {
             })
         );
         
-        interpreter
+        Interpreter {
+            environment: env,
+        }
     }
 
     pub fn execute(&mut self, stmt: &Stmt) -> Result<Option<Object>, RuntimeError> {
@@ -61,25 +63,28 @@ impl Interpreter {
             },
             Stmt::Let(name, expr) => {
                 let value = self.evaluate(expr)?;
-                self.environment.define(name.clone(), value);
+                self.environment.borrow_mut().define(name.clone(), value);
                 Ok(None)
             },
             Stmt::Block(statements) => {
-                self.execute_block(statements, Environment::new_with_parent(self.environment.clone()))?;
-                Ok(None)
+                let block_env = Environment::new_with_parent_rc(self.environment.clone());
+                self.execute_block(statements, block_env)
             },
             Stmt::If(condition, then_branch, else_branch) => {
                 let result = self.evaluate(condition)?;
                 if result.is_truthy() {
-                    self.execute(then_branch)?;
+                    self.execute(then_branch)
                 } else if let Some(else_stmt) = else_branch {
-                    self.execute(else_stmt)?;
+                    self.execute(else_stmt)
+                } else {
+                    Ok(None)
                 }
-                Ok(None)
             },
             Stmt::While(condition, body) => {
                 while self.evaluate(condition)?.is_truthy() {
-                    self.execute(body)?;
+                    if let Some(value) = self.execute(body)? {
+                        return Ok(Some(value));
+                    }
                 }
                 Ok(None)
             },
@@ -89,7 +94,7 @@ impl Interpreter {
                     params: params.clone(),
                     body: body.clone(),
                 });
-                self.environment.define(name.clone(), function);
+                self.environment.borrow_mut().define(name.clone(), function);
                 Ok(None)
             },
             Stmt::Return(value) => {
@@ -98,7 +103,6 @@ impl Interpreter {
                 } else {
                     Object::Nil
                 };
-                // We'll handle returns in the function call context
                 Ok(Some(return_value))
             },
             Stmt::Class(name, methods) => {
@@ -117,71 +121,61 @@ impl Interpreter {
                     name: name.clone(),
                     methods: class_methods,
                 });
-                self.environment.define(name.clone(), class);
+                self.environment.borrow_mut().define(name.clone(), class);
                 Ok(None)
             },
             Stmt::Try(try_block, _exception_var, _catch_block) => {
-                // For simplicity, we'll just execute the try block
-                // In a full implementation, we would catch runtime errors
-                self.execute(try_block)?;
-                Ok(None)
+                self.execute(try_block)
             },
             Stmt::For(initializer, condition, increment, body) => {
-                // Create a new scope for the for loop
-                let loop_environment = Environment::new_with_parent(self.environment.clone());
-                let previous_environment = std::mem::replace(&mut self.environment, loop_environment);
+                let for_env = Environment::new_with_parent_rc(self.environment.clone());
+                let previous = self.environment.clone();
+                self.environment = for_env;
                 
-                // Execute initializer if present
-                if let Some(init_stmt) = initializer {
-                    self.execute(init_stmt)?;
-                }
-                
-                // Loop while condition is true
-                while self.evaluate(condition)?.is_truthy() {
-                    // Execute the body in a nested scope to ensure proper scoping
-                    let body_environment = Environment::new_with_parent(self.environment.clone());
-                    let previous_body_environment = std::mem::replace(&mut self.environment, body_environment);
+                let result = (|| {
+                    if let Some(init_stmt) = initializer {
+                        self.execute(init_stmt)?;
+                    }
                     
-                    match self.execute(body) {
-                        Ok(_) => {},
-                        Err(e) => {
-                            // Restore environments and propagate error
-                            self.environment = previous_body_environment;
-                            self.environment = previous_environment;
-                            return Err(e);
+                    while self.evaluate(condition)?.is_truthy() {
+                        if let Some(value) = self.execute(body)? {
+                            return Ok(Some(value));
+                        }
+                        
+                        if let Some(inc_expr) = increment {
+                            self.evaluate(inc_expr)?;
                         }
                     }
-                    
-                    // Restore body environment
-                    self.environment = previous_body_environment;
-                    
-                    // Execute increment if present
-                    if let Some(inc_expr) = increment {
-                        self.evaluate(inc_expr)?;
-                    }
-                }
+                    Ok(None)
+                })();
                 
-                // Restore previous environment
-                self.environment = previous_environment;
-                Ok(None)
+                self.environment = previous;
+                result
             },
         }
     }
 
-    pub fn execute_block(&mut self, statements: &[Stmt], environment: Environment) -> Result<Option<Object>, RuntimeError> {
+    pub fn execute_block(&mut self, statements: &[Stmt], environment: Rc<RefCell<Environment>>) -> Result<Option<Object>, RuntimeError> {
         let previous = self.environment.clone();
         self.environment = environment;
         
-        let mut result = Ok(None);
+        let mut block_result = Ok(None);
         for statement in statements {
-            result = self.execute(statement);
-            if result.is_err() {
-                break;
+            match self.execute(statement) {
+                Ok(Some(value)) => {
+                    block_result = Ok(Some(value));
+                    break;
+                },
+                Ok(None) => {},
+                Err(e) => {
+                    block_result = Err(e);
+                    break;
+                }
             }
         }
         
         self.environment = previous;
-        result
+        block_result
     }
 
     fn evaluate(&mut self, expr: &Expr) -> Result<Object, RuntimeError> {
@@ -218,13 +212,10 @@ impl Interpreter {
                         match (&left_val, &right_val) {
                             (Object::Number(a), Object::Number(b)) => Ok(Object::Number(a + b)),
                             (Object::String(a), Object::String(b)) => Ok(Object::String(format!("{}{}", a, b))),
-                            // Mixed type concatenation - convert numbers to strings
                             (Object::String(a), Object::Number(b)) => Ok(Object::String(format!("{}{}", a, b))),
                             (Object::Number(a), Object::String(b)) => Ok(Object::String(format!("{}{}", a, b))),
-                            // Boolean to string conversion
                             (Object::String(a), Object::Boolean(b)) => Ok(Object::String(format!("{}{}", a, b))),
                             (Object::Boolean(a), Object::String(b)) => Ok(Object::String(format!("{}{}", a, b))),
-                            // Nil to string conversion
                             (Object::String(a), Object::Nil) => Ok(Object::String(format!("{}{}", a, "nil"))),
                             (Object::Nil, Object::String(b)) => Ok(Object::String(format!("{}{}", "nil", b))),
                             _ => Err(RuntimeError::new("Unsupported operands for +")),
@@ -239,7 +230,6 @@ impl Interpreter {
                     TokenType::Star => {
                         match (&left_val, &right_val) {
                             (Object::Number(a), Object::Number(b)) => Ok(Object::Number(a * b)),
-                            // String repetition: string * number
                             (Object::String(a), Object::Number(b)) => {
                                 let count = b.max(0.0) as usize;
                                 Ok(Object::String(a.repeat(count)))
@@ -293,12 +283,12 @@ impl Interpreter {
                 }
             },
             Expr::Variable(name) => {
-                self.environment.get(name)
+                self.environment.borrow().get(name)
                     .map_err(|e| RuntimeError::new(&e))
             },
             Expr::Assignment(name, value) => {
                 let val = self.evaluate(value)?;
-                self.environment.assign(name, val.clone())
+                self.environment.borrow_mut().assign(name, val.clone())
                     .map_err(|e| RuntimeError::new(&e))?;
                 Ok(val)
             },
@@ -340,10 +330,8 @@ impl Interpreter {
     }
 
     fn call_function(&mut self, function: &FunctionObject, arguments: &[Object]) -> Result<Object, RuntimeError> {
-        // Handle built-in functions
         match function.name.as_str() {
             "input" => {
-                // input function: takes an optional prompt string
                 let prompt = if !arguments.is_empty() {
                     match &arguments[0] {
                         Object::String(s) => s.clone(),
@@ -353,31 +341,26 @@ impl Interpreter {
                     String::new()
                 };
                 
-                // Print the prompt if it exists
                 if !prompt.is_empty() {
                     print!("{}", prompt);
                     io::stdout().flush().map_err(|_| RuntimeError::new("Failed to flush stdout"))?;
                 }
                 
-                // Read user input
                 let mut input = String::new();
                 io::stdin()
                     .read_line(&mut input)
                     .map_err(|_| RuntimeError::new("Failed to read input"))?;
                 
-                // Remove trailing newline
                 let input = input.trim_end().to_string();
                 Ok(Object::String(input))
             },
             "print" => {
-                // print function: prints the argument and returns nil
                 if !arguments.is_empty() {
                     println!("{}", arguments[0]);
                 }
                 Ok(Object::Nil)
             },
             "clock" => {
-                // clock function: returns current time in seconds
                 let time = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .map_err(|_| RuntimeError::new("Failed to get system time"))?
@@ -385,32 +368,37 @@ impl Interpreter {
                 Ok(Object::Number(time))
             },
             _ => {
-                // User-defined functions
                 if arguments.len() != function.params.len() {
                     return Err(RuntimeError::new(
                         &format!("Expected {} arguments but got {}.", function.params.len(), arguments.len())
                     ));
                 }
                 
-                let mut environment = Environment::new_with_parent(Environment::new()); // Global environment
-                
-                for (i, param) in function.params.iter().enumerate() {
-                    environment.define(param.clone(), arguments[i].clone());
-                }
-                
-                let mut result = Object::Nil;
-                for statement in &function.body {
-                    match self.execute_block(&[statement.clone()], environment.clone()) {
-                        Ok(Some(value)) => {
-                            result = value;
-                            break;
-                        },
-                        Ok(None) => {},
-                        Err(e) => return Err(e),
+                // User-defined functions get a new environment whose parent is the global environment
+                // For a more complete Lox-like implementation, this should be the environment where the function was defined (closure).
+                // But looking at the current code, it seems the intention was a simple global parent.
+                // We'll find the root environment.
+                let mut root = self.environment.clone();
+                loop {
+                    let parent = root.borrow().parent.clone();
+                    if let Some(p) = parent {
+                        root = p;
+                    } else {
+                        break;
                     }
                 }
                 
-                Ok(result)
+                let env = Environment::new_with_parent_rc(root);
+                
+                for (i, param) in function.params.iter().enumerate() {
+                    env.borrow_mut().define(param.clone(), arguments[i].clone());
+                }
+                
+                match self.execute_block(&function.body, env) {
+                    Ok(Some(value)) => Ok(value),
+                    Ok(None) => Ok(Object::Nil),
+                    Err(e) => Err(e),
+                }
             }
         }
     }

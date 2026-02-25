@@ -1,0 +1,35 @@
+   Compiling simple_interpreter v0.1.0 (C:\Users\shyam\OneDrive\Desktop\an_interpreter_by_codecli)
+warning: variable does not need to be mutable
+   --> src\interpreter.rs:381:21
+    |
+381 |                 let mut root = self.environment.clone();
+    |                     ----^^^^
+    |                     |
+    |                     help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+error[E0506]: cannot assign to `root` because it is borrowed
+   --> src\interpreter.rs:383:21
+    |
+382 |                 while let Some(parent) = root.borrow().parent.clone() {
+    |                                          -------------
+    |                                          |
+    |                                          `root` is borrowed here
+    |                                          a temporary with access to the borrow is created here ...
+383 |                     root = parent;
+    |                     ^^^^ `root` is assigned to here but it was already borrowed
+384 |                 }
+    |                 - ... and the borrow might be used here, when that temporary is dropped and runs the destructor for type `Ref<'_, Environment>`
+    |
+    = note: borrow occurs due to deref coercion to `RefCell<Environment>`
+note: deref defined here
+   --> /rustc/01f6ddf7588f42ae2d7eb0a2f21d44e8e96674cf\library\alloc\src\rc.rs:2412:5
+help: consider adding semicolon after the expression so its temporaries are dropped sooner, before the local variables declared by the block are dropped
+    |
+384 |                 };
+    |                  +
+
+For more information about this error, try `rustc --explain E0506`.
+warning: `simple_interpreter` (bin "simple_interpreter") generated 1 warning
+error: could not compile `simple_interpreter` (bin "simple_interpreter") due to 1 previous error; 1 warning emitted
